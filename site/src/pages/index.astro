@@ -9,12 +9,11 @@ const pub = (f) => path.join(process.cwd(), 'public', f);
 const fileInfo = (f) => { try { const b = fs.readFileSync(pub(f)); return { size: b.length, sha: crypto.createHash('sha256').update(b).digest('hex') }; } catch { return null; } };
 const human = (n) => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
 const APP_VERSION = (fs.readFileSync(pub('netwatch.py'), 'utf8').match(/^VERSION = "([^"]+)"/m) || [, '1.0.0'])[1];
-const zipFile = fs.readdirSync(pub('')).find((f) => /^netwatch-.*-source\.zip$/.test(f)) || '';
-const zipInfo = zipFile ? fileInfo(zipFile) : null;
-const zipHref = zipFile;               // relative link: works at any site path and in previews
+const zipFile = 'netwatch-source.zip';
+const zipInfo = null;
+const zipHref = DOWNLOADS.srcUrl;               // relative link: works at any site path and in previews
 const zipVerify = 'Get-FileHash .\\' + (zipFile || 'netwatch-source.zip') + ' -Algorithm SHA256';
-const exeLocal = fileInfo('NetWatch.exe');
-const exe = { url: exeLocal ? 'NetWatch.exe' : DOWNLOADS.exeUrl, sha: exeLocal ? exeLocal.sha : DOWNLOADS.exeSha256, size: exeLocal ? human(exeLocal.size) : '' };
+const exe = { url: DOWNLOADS.exeUrl };
 
 // ---- Creator profile + contact form settings: edit ONLY this block ----
 // No email address or phone number appears anywhere on this page. Messages go to your
@@ -173,14 +172,14 @@ const TURNSTILE_SITEKEY = '';
           {exe.url
             ? <a class="btn primary" href={exe.url}>Download NetWatch.exe</a>
             : <span class="btn primary off" role="note" aria-disabled="true">Windows app: coming soon</span>}
-          <p class="meta">v{APP_VERSION} · Windows 10 / 11{exe.size ? ' · ' + exe.size : ''}</p>
+          <p class="meta">v{APP_VERSION} · Windows 10 / 11 · built by GitHub from the public source</p>
           <ol class="how">
             <li><b>Download</b> NetWatch.exe and keep it somewhere you can find it, such as your Downloads folder.</li>
             <li><b>Right-click it and choose "Run as administrator".</b> That lets Windows show the file path of every program, which makes the scoring far better.</li>
             <li>If Windows says <b>"Windows protected your PC"</b>, NetWatch is not code-signed yet. Only if the file came from this page and the checksum below matches, click <b>More info</b>, then <b>Run anyway</b>.</li>
             <li>Your browser opens the dashboard at <span class="ic">127.0.0.1:8765</span>. Close the black window to stop NetWatch.</li>
           </ol>
-          {exe.sha && <div class="hash"><span>SHA-256</span><code id="h-exe">{exe.sha}</code><button class="copy" type="button" data-copy="h-exe">Copy</button></div>}
+          <p class="meta">The SHA-256 is published next to the file: <a href={DOWNLOADS.exeHashUrl} rel="noopener">NetWatch.exe.sha256</a> · <a href={DOWNLOADS.releasesUrl} rel="noopener">release page</a></p>
           <details class="verify"><summary>How do I check the download?</summary>
             <p>Open PowerShell in the folder with the file and run this. The result must equal the SHA-256 above.</p>
             <pre class="code" id="v-exe">Get-FileHash .\NetWatch.exe -Algorithm SHA256</pre>
@@ -195,7 +194,7 @@ const TURNSTILE_SITEKEY = '';
           {zipFile
             ? <a class="btn primary" href={zipHref}>Download source (.zip)</a>
             : <span class="btn primary off" role="note" aria-disabled="true">Source zip not built yet</span>}
-          <p class="meta">v{APP_VERSION} · {zipInfo ? human(zipInfo.size) : ''} · netwatch.py, build.bat, requirements.txt, README</p>
+          <p class="meta">v{APP_VERSION} · <a href={DOWNLOADS.repoUrl} rel="noopener">view on GitHub</a> · netwatch.py and build.bat</p>
           <ol class="how">
             <li><b>Unzip</b> the file. You need <a href="https://www.python.org/downloads/" rel="noopener">Python 3</a>; tick "Add python.exe to PATH" when you install it.</li>
             <li><b>Open PowerShell as Administrator</b> in the unzipped folder and install the one dependency:
@@ -205,7 +204,7 @@ const TURNSTILE_SITEKEY = '';
               Your browser opens the dashboard at <span class="ic">127.0.0.1:8765</span>.</li>
             <li><b>Want your own .exe?</b> Run <span class="ic">build.bat</span> in the same folder. It creates <span class="ic">dist\NetWatch.exe</span>.</li>
           </ol>
-          {zipInfo && <div class="hash"><span>SHA-256</span><code id="h-zip">{zipInfo.sha}</code><button class="copy" type="button" data-copy="h-zip">Copy</button></div>}
+          
           <details class="verify"><summary>How do I check the download?</summary>
             <p>Run this in PowerShell and compare with the SHA-256 above.</p>
             <pre class="code" id="v-zip">{zipVerify}</pre>

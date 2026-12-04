@@ -18,4 +18,12 @@ export const ADMIN_API = CONTACT.provider === 'worker' ? CONTACT.endpoint.replac
 //  * Windows .exe: build it on Windows with build.bat, then EITHER copy NetWatch.exe into public/
 //    (found + hashed automatically) OR host it elsewhere (e.g. a GitHub Release) and set exeUrl/exeSha256.
 //    Until one of those is done the page shows "Windows app: coming soon".
-export const DOWNLOADS = { exeUrl: '', exeSha256: '' };
+const REPO = 'https://github.com/Saleem33/Netwatch';
+export const DOWNLOADS = {
+  repoUrl: REPO,
+  // Built on GitHub's own Windows runners (see .github/workflows/build-exe.yml) and attached to the Release.
+  exeUrl: REPO + '/releases/latest/download/NetWatch.exe',
+  exeHashUrl: REPO + '/releases/latest/download/NetWatch.exe.sha256',
+  srcUrl: REPO + '/releases/latest/download/netwatch-source.zip',
+  releasesUrl: REPO + '/releases/latest',
+};
