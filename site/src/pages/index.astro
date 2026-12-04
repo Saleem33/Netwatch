@@ -170,18 +170,18 @@ const TURNSTILE_SITEKEY = '';
           <h3>Windows app <span class="ext">NetWatch.exe</span></h3>
           <p class="sub">Double-click and go. No Python and no install needed.</p>
           {exe.url
-            ? <a class="btn primary" href={exe.url}>Download NetWatch.exe</a>
+            ? <a class="btn primary" href={exe.url} rel="noopener">Download NetWatch.exe (GitHub)</a>
             : <span class="btn primary off" role="note" aria-disabled="true">Windows app: coming soon</span>}
           <p class="meta">v{APP_VERSION} · Windows 10 / 11 · built by GitHub from the public source</p>
           <ol class="how">
-            <li><b>Download</b> NetWatch.exe and keep it somewhere you can find it, such as your Downloads folder.</li>
+            <li><b>Open the GitHub release page</b> (the button above), click <b>NetWatch.exe</b> under Assets, and keep it somewhere you can find it, such as your Downloads folder.</li>
             <li><b>Right-click it and choose "Run as administrator".</b> That lets Windows show the file path of every program, which makes the scoring far better.</li>
-            <li>If Windows says <b>"Windows protected your PC"</b>, NetWatch is not code-signed yet. Only if the file came from this page and the checksum below matches, click <b>More info</b>, then <b>Run anyway</b>.</li>
+            <li>If Windows says <b>"Windows protected your PC"</b>, NetWatch is not code-signed yet. Only if the file came from this GitHub repository and its checksum matches the <b>NetWatch.exe.sha256</b> file on the release, click <b>More info</b>, then <b>Run anyway</b>.</li>
             <li>Your browser opens the dashboard at <span class="ic">127.0.0.1:8765</span>. Close the black window to stop NetWatch.</li>
           </ol>
-          <p class="meta">The SHA-256 is published next to the file: <a href={DOWNLOADS.exeHashUrl} rel="noopener">NetWatch.exe.sha256</a> · <a href={DOWNLOADS.releasesUrl} rel="noopener">release page</a></p>
+          <p class="meta">Built by GitHub Actions from the public source. The SHA-256 is on the <a href={DOWNLOADS.releasesUrl} rel="noopener">release page</a> as NetWatch.exe.sha256 · <a href={DOWNLOADS.repoUrl} rel="noopener">source repository</a></p>
           <details class="verify"><summary>How do I check the download?</summary>
-            <p>Open PowerShell in the folder with the file and run this. The result must equal the SHA-256 above.</p>
+            <p>Open PowerShell in the folder with the file and run this. The result must equal the value in NetWatch.exe.sha256 on the release page.</p>
             <pre class="code" id="v-exe">Get-FileHash .\NetWatch.exe -Algorithm SHA256</pre>
             <button class="copy" type="button" data-copy="v-exe">Copy</button>
           </details>
@@ -192,13 +192,13 @@ const TURNSTILE_SITEKEY = '';
           <h3>Source code <span class="ext">.zip</span></h3>
           <p class="sub">The whole tool is one readable Python file. Check every line before you run it.</p>
           {zipFile
-            ? <a class="btn primary" href={zipHref}>Download source (.zip)</a>
+            ? <a class="btn primary" href={zipHref} rel="noopener">Download source (.zip from GitHub)</a>
             : <span class="btn primary off" role="note" aria-disabled="true">Source zip not built yet</span>}
-          <p class="meta">v{APP_VERSION} · <a href={DOWNLOADS.repoUrl} rel="noopener">view on GitHub</a> · netwatch.py and build.bat</p>
+          <p class="meta">v{APP_VERSION} · <a href={DOWNLOADS.repoUrl} rel="noopener">view on GitHub</a> · the code is public</p>
           <ol class="how">
-            <li><b>Unzip</b> the file. You need <a href="https://www.python.org/downloads/" rel="noopener">Python 3</a>; tick "Add python.exe to PATH" when you install it.</li>
-            <li><b>Open PowerShell as Administrator</b> in the unzipped folder and install the one dependency:
-              <pre class="code" id="c1">pip install -r requirements.txt</pre><button class="copy" type="button" data-copy="c1">Copy</button></li>
+            <li><b>Unzip</b> the file; the program is in the <span class="ic">app</span> folder. You need <a href="https://www.python.org/downloads/" rel="noopener">Python 3</a>; tick "Add python.exe to PATH" when you install it.</li>
+            <li><b>Open PowerShell as Administrator</b> in that <span class="ic">app</span> folder and install the one dependency:
+              <pre class="code" id="c1">pip install psutil</pre><button class="copy" type="button" data-copy="c1">Copy</button></li>
             <li><b>Start it:</b>
               <pre class="code" id="c2">python netwatch.py</pre><button class="copy" type="button" data-copy="c2">Copy</button>
               Your browser opens the dashboard at <span class="ic">127.0.0.1:8765</span>.</li>
@@ -206,13 +206,13 @@ const TURNSTILE_SITEKEY = '';
           </ol>
           
           <details class="verify"><summary>How do I check the download?</summary>
-            <p>Run this in PowerShell and compare with the SHA-256 above.</p>
-            <pre class="code" id="v-zip">{zipVerify}</pre>
+            <p>The source is straight from the public repository, so you can also read every file on GitHub first. Run this to see the zip’s SHA-256:</p>
+            <pre class="code" id="v-zip">Get-FileHash .\Netwatch-main.zip -Algorithm SHA256</pre>
             <button class="copy" type="button" data-copy="v-zip">Copy</button>
           </details>
         </article>
       </div>
-      <p class="choose"><b>Which one?</b> Pick the <b>.exe</b> if you just want to use it. Pick the <b>source zip</b> if you have Python, want to read or change the code, or your antivirus dislikes the .exe. You can also <a href="netwatch.py">read netwatch.py in your browser</a> before downloading anything.</p>
+      <p class="choose"><b>Which one?</b> Pick the <b>.exe</b> if you just want to use it. Pick the <b>source zip</b> if you have Python, want to read or change the code, or your antivirus dislikes the .exe. You can also <a href={DOWNLOADS.repoUrl + "/blob/main/app/netwatch.py"} rel="noopener">read netwatch.py on GitHub</a> before downloading anything.</p>
     </div>
   </section>
 

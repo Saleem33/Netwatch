@@ -21,9 +21,9 @@ export const ADMIN_API = CONTACT.provider === 'worker' ? CONTACT.endpoint.replac
 const REPO = 'https://github.com/Saleem33/Netwatch';
 export const DOWNLOADS = {
   repoUrl: REPO,
-  // Built on GitHub's own Windows runners (see .github/workflows/build-exe.yml) and attached to the Release.
-  exeUrl: REPO + '/releases/latest/download/NetWatch.exe',
-  exeHashUrl: REPO + '/releases/latest/download/NetWatch.exe.sha256',
-  srcUrl: REPO + '/releases/latest/download/netwatch-source.zip',
+  // Windows exe is built by GitHub Actions and attached to the Release; the button opens the repo's Releases page.
+  exeUrl: REPO + '/releases/latest',
+  exeHashUrl: REPO + '/releases/latest',
+  srcUrl: REPO + '/archive/refs/heads/main.zip',
   releasesUrl: REPO + '/releases/latest',
 };
