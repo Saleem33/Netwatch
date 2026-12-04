@@ -1,0 +1,150 @@
+---
+import { ADMIN_API } from '../../site.config';
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex,nofollow,noarchive" />
+  <meta name="referrer" content="no-referrer" />
+  <title>NetWatch support tickets</title>
+  <style is:global>
+    :root{--bg:#0f1419;--pane:#18202a;--line:#2a3542;--fg:#e6edf3;--mut:#8b98a5;--blue:#58a6ff;--red:#f85149;--ok:#3fb950;--amber:#d29922}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,Segoe UI,sans-serif}
+    .wrap{max-width:900px;margin:0 auto;padding:24px 18px 80px}
+    h1{font-size:22px;margin:0}
+    header{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+    header .sp{flex:1}
+    input,select,button,textarea{font:inherit;color:var(--fg)}
+    input,select{background:#0b1016;border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+    button{background:#222c38;border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer}
+    button.pri{background:#1f6feb;border-color:#388bfd;color:#fff}
+    button.danger{border-color:#6e2b2b;color:#ff9b95}
+    button:disabled{opacity:.5;cursor:not-allowed}
+    .card{background:var(--pane);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:12px}
+    .card.new{border-left:4px solid var(--red)}
+    .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .tag{font-size:12px;border-radius:999px;padding:2px 10px;border:1px solid var(--line);color:var(--mut)}
+    .tag.new{background:rgba(248,81,73,.15);color:#ff9b95;border-color:rgba(248,81,73,.5)}
+    .tag.read{color:var(--amber)} .tag.closed{color:var(--ok)}
+    .meta{color:var(--mut);font-size:13px}
+    .msg{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0;padding:10px 12px;background:#0b1016;border-radius:8px}
+    .note{background:rgba(210,153,34,.14);border:1px solid rgba(210,153,34,.5);border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:14px}
+    #login{max-width:420px;margin:12vh auto 0}
+    #login input{width:100%;margin:8px 0}
+    .err{color:#ff7b72;min-height:1.3em}
+    .empty{color:var(--mut);text-align:center;padding:40px 0}
+    a{color:var(--blue)}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div id="login" class="card" hidden>
+    <h1>Support tickets</h1>
+    <p class="meta">Private page for the creator. Enter your admin token.</p>
+    <form id="lf" autocomplete="off">
+      <input id="tok" type="password" placeholder="Admin token" aria-label="Admin token" required />
+      <label class="meta"><input id="remember" type="checkbox" checked style="width:auto;margin:0 6px 0 0"> Remember me on this browser (also shows the "new ticket" badge on the landing page)</label>
+      <div class="err" id="lerr" role="alert"></div>
+      <button class="pri" type="submit">Sign in</button>
+    </form>
+  </div>
+
+  <div id="app" hidden>
+    <header>
+      <h1>Support tickets <span id="cnt" class="tag"></span></h1>
+      <span class="sp"></span>
+      <select id="flt" aria-label="Show"><option value="open">New and read</option><option value="new">New only</option><option value="closed">Closed</option><option value="">All</option></select>
+      <button id="ref" type="button">Refresh</button>
+      <button id="out" type="button">Sign out</button>
+    </header>
+    <div id="demo" class="note" hidden>Demo mode: the contact backend is not connected yet, so these are sample tickets and nothing is saved. Set the Worker URL in <code>src/site.config.ts</code> to see real ones.</div>
+    <div id="err" class="err" role="alert"></div>
+    <div id="list"></div>
+  </div>
+</div>
+
+<script define:vars={{ API: ADMIN_API }}>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY = 'nw_admin_token', token = '', tickets = [], timer = 0, demo = !API;
+  var DEMO = [
+    { id: 'd1', created: new Date(Date.now() - 3600e3).toISOString(), name: 'Maria Lopez', email: 'maria@example.org', purpose: 'Report an issue', status: 'new', snippet: 'NetWatch shows my graph empty after I start it. I am on Windows 11 and ran it as a normal user.', message: 'NetWatch shows my graph empty after I start it. I am on Windows 11 and ran it as a normal user.\n\nDiagnostics pasted:\nVersion: 1.0.0\nAdministrator: no' },
+    { id: 'd2', created: new Date(Date.now() - 86400e3).toISOString(), name: 'Omar K.', email: 'omar@example.org', purpose: 'Feature request', status: 'read', snippet: 'Could you add an option to export the alerts as CSV?', message: 'Could you add an option to export the alerts as CSV?' }
+  ];
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function store() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
+  function api(path, opt) {
+    opt = opt || {}; opt.headers = Object.assign({ Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, opt.headers || {});
+    return fetch(API + path, opt).then(function (r) {
+      if (r.status === 401) { signOut(); throw new Error('Session expired. Please sign in again.'); }
+      return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || 'Request failed (' + r.status + ')'); return j; });
+    });
+  }
+  function show(app) { $('login').hidden = app; $('app').hidden = !app; }
+  function signOut() { token = ''; try { localStorage.removeItem(KEY); } catch (e) {} clearInterval(timer); show(false); $('tok').value = ''; }
+  function when(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString(); }
+
+  function render() {
+    var f = $('flt').value, box = $('list'); box.replaceChildren();
+    var rows = tickets.filter(function (t) { return f === '' ? true : f === 'open' ? t.status !== 'closed' : t.status === f; });
+    var n = tickets.filter(function (t) { return t.status === 'new'; }).length;
+    $('cnt').textContent = n + ' new'; $('cnt').className = 'tag' + (n ? ' new' : '');
+    document.title = (n ? '(' + n + ') ' : '') + 'NetWatch support tickets';
+    if (!rows.length) { box.append(el('div', 'empty', 'No tickets here.')); return; }
+    rows.forEach(function (t) {
+      var c = el('div', 'card ' + t.status), top = el('div', 'row');
+      top.append(el('strong', '', t.name || '(no name)'), el('span', 'tag ' + t.status, t.status), el('span', 'tag', t.purpose || ''), el('span', 'meta', when(t.created)));
+      var who = el('div', 'meta', t.email || ''), msg = el('div', 'msg', t.full || t.snippet || ''), act = el('div', 'row');
+      var open = el('button', '', 'Open full message'), reply = el('a', '', 'Reply by email');
+      reply.href = 'mailto:' + encodeURIComponent(t.email || '').replace('%40', '@') + '?subject=' + encodeURIComponent('Re: [NetWatch] ' + (t.purpose || ''));
+      var read = el('button', '', t.status === 'new' ? 'Mark read' : 'Mark new'), close = el('button', '', t.status === 'closed' ? 'Reopen' : 'Close ticket'), del = el('button', 'danger', 'Delete');
+      open.onclick = function () {
+        open.disabled = true;
+        (demo ? Promise.resolve(t) : api('/admin/tickets/' + t.id)).then(function (full) {
+          t.full = full.message || '';
+          if (t.status === 'new') setStatus(t, 'read'); else render();
+        }).catch(function (e) { $('err').textContent = e.message; open.disabled = false; });
+      };
+      read.onclick = function () { setStatus(t, t.status === 'new' ? 'read' : 'new'); };
+      close.onclick = function () { setStatus(t, t.status === 'closed' ? 'read' : 'closed'); };
+      del.onclick = function () {
+        if (!confirm('Delete this ticket permanently?')) return;
+        (demo ? Promise.resolve() : api('/admin/tickets/' + t.id, { method: 'DELETE' })).then(function () {
+          tickets = tickets.filter(function (x) { return x.id !== t.id; }); render();
+        }).catch(function (e) { $('err').textContent = e.message; });
+      };
+      if (!t.full) act.append(open);
+      act.append(reply, read, close, del);
+      c.append(top, who, msg, act); box.append(c);
+    });
+  }
+  function setStatus(t, s, quiet) {
+    $('err').textContent = '';
+    return (demo ? Promise.resolve() : api('/admin/tickets/' + t.id, { method: 'POST', body: JSON.stringify({ status: s }) }))
+      .then(function () { t.status = s; if (!quiet) render(); else { var n = tickets.filter(function (x) { return x.status === 'new'; }).length; $('cnt').textContent = n + ' new'; $('cnt').className = 'tag' + (n ? ' new' : ''); } })
+      .catch(function (e) { $('err').textContent = e.message; });
+  }
+  function load() {
+    $('err').textContent = '';
+    if (demo) { tickets = tickets.length ? tickets : DEMO.slice(); render(); return; }
+    api('/admin/tickets').then(function (j) { tickets = j.tickets || []; render(); }).catch(function (e) { $('err').textContent = e.message; });
+  }
+  function start() { show(true); $('demo').hidden = !demo; load(); clearInterval(timer); if (!demo) timer = setInterval(function () { if (!document.hidden) load(); }, 30000); }
+
+  $('lf').addEventListener('submit', function (e) {
+    e.preventDefault(); $('lerr').textContent = ''; token = $('tok').value.trim();
+    api('/admin/count').then(function () {
+      if ($('remember').checked) { try { localStorage.setItem(KEY, token); } catch (e2) {} }
+      start();
+    }).catch(function (err) { token = ''; $('lerr').textContent = err.message === 'Session expired. Please sign in again.' ? 'That token is not correct.' : err.message; });
+  });
+  $('flt').onchange = render; $('ref').onclick = load; $('out').onclick = signOut;
+  if (demo) { start(); }
+  else { token = store(); if (token) { api('/admin/count').then(start).catch(function () { show(false); }); } else { show(false); } }
+})();
+</script>
+</body>
+</html>

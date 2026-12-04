@@ -1,0 +1,23 @@
+name = "netwatch-contact"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+# Your website's address (no trailing slash). Comma-separate several.
+ALLOWED_ORIGIN = "https://netwatch-sa.netlify.app"
+
+# Support-ticket log. Create it once with:   npx wrangler kv namespace create TICKETS
+# then paste the id it prints:
+[[kv_namespaces]]
+binding = "TICKETS"
+id = "PASTE_TICKETS_KV_ID"
+
+# Optional per-IP rate limit: npx wrangler kv namespace create RATE, then uncomment.
+# [[kv_namespaces]]
+# binding = "RATE"
+# id = "PASTE_RATE_KV_ID"
+
+# NEVER put secrets here. Add them as encrypted secrets:
+#   npx wrangler secret put ADMIN_TOKEN       (24+ random characters, see README)
+#   npx wrangler secret put TO_EMAIL          (optional: also email you each ticket)
+#   npx wrangler secret put RESEND_API_KEY    (optional: needed for the emails)

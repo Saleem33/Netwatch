@@ -1,0 +1,521 @@
+---
+import '../styles/global.css';
+import { CONTACT, CONTACT_ENDPOINT, ADMIN_API, DOWNLOADS } from '../site.config';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+// ---- downloads: files in /public are found and checksummed at build time ----
+const pub = (f) => path.join(process.cwd(), 'public', f);
+const fileInfo = (f) => { try { const b = fs.readFileSync(pub(f)); return { size: b.length, sha: crypto.createHash('sha256').update(b).digest('hex') }; } catch { return null; } };
+const human = (n) => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+const APP_VERSION = (fs.readFileSync(pub('netwatch.py'), 'utf8').match(/^VERSION = "([^"]+)"/m) || [, '1.0.0'])[1];
+const zipFile = fs.readdirSync(pub('')).find((f) => /^netwatch-.*-source\.zip$/.test(f)) || '';
+const zipInfo = zipFile ? fileInfo(zipFile) : null;
+const zipHref = zipFile;               // relative link: works at any site path and in previews
+const zipVerify = 'Get-FileHash .\\' + (zipFile || 'netwatch-source.zip') + ' -Algorithm SHA256';
+const exeLocal = fileInfo('NetWatch.exe');
+const exe = { url: exeLocal ? 'NetWatch.exe' : DOWNLOADS.exeUrl, sha: exeLocal ? exeLocal.sha : DOWNLOADS.exeSha256, size: exeLocal ? human(exeLocal.size) : '' };
+
+// ---- Creator profile + contact form settings: edit ONLY this block ----
+// No email address or phone number appears anywhere on this page. Messages go to your
+// private contact endpoint (see /contact-worker), which forwards them to your inbox.
+const CREATOR = {
+  name: 'Saleem Ahmed',
+  initials: 'SA',
+  title: 'Technology Innovator | Digital Product Creator | AI Solution Architect',
+  location: 'Based in Kuwait',
+  bio: 'Passionate about transforming innovative ideas into intelligent, intuitive and practical digital products that solve real-world challenges.',
+  motto: 'Innovation with purpose. Technology with impact.',
+  year: 2026,
+};
+// Contact delivery settings live in src/site.config.ts (shared with the hidden admin page).
+// Optional Cloudflare Turnstile site key (public). Leave empty to skip.
+const TURNSTILE_SITEKEY = '';
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NetWatch</title>
+  <meta name="description" content="NetWatch ties every network connection on your Windows PC to the program that opened it, scores the suspicious ones and draws them as a live graph." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+<header class="wrap">
+  <nav class="top" aria-label="Main">
+    <a class="brand" href="#top"><span class="mark" aria-hidden="true"><i class="sq"></i><i class="ln"></i><i class="ci"></i></span>NetWatch</a>
+    <div class="links">
+      <a href="#video">Explainer</a><a href="#score">How it scores</a><a href="#privacy">Privacy</a><a href="#faq">FAQ</a><a href="#creator">Creator</a>
+      <a class="btn primary small" href="#get">Get NetWatch</a>
+    </div>
+  </nav>
+</header>
+
+<main id="top">
+  <!-- ============ HERO ============ -->
+  <div class="wrap hero">
+    <div>
+      <div class="eyebrow rise"><span class="dot" aria-hidden="true"></span><span class="mono">Live on your PC · For Windows</span></div>
+      <h1 class="rise d1">Know who your PC is <em>talking to.</em></h1>
+      <p class="lede rise d2">NetWatch ties every network connection to the program that opened it, scores the suspicious ones, and draws the lot as a graph you can drag apart.</p>
+      <div class="cta rise d3">
+        <a class="btn primary" href="#get">Get NetWatch</a>
+        <a class="btn ghost" href="#video">Watch the 45-second explainer</a>
+      </div>
+      <div class="facts">
+        <span><b>.exe</b> or Python source</span>
+        <span><b>127.0.0.1</b> dashboard only</span>
+        <span><b>0–100</b> risk score per connection</span>
+      </div>
+    </div>
+
+    <div class="panel rise d2" aria-label="Interactive sample of the NetWatch graph">
+      <div class="bar"><span><b>NetWatch</b> · sample data, drag anything</span>
+        <span class="legend"><span><i class="sq"></i>Program</span><span><i class="ci"></i>Server</span></span></div>
+      <canvas id="hero-graph" role="img" aria-label="Network graph. Programs are squares, the servers they talk to are circles. updater.exe is highlighted red."></canvas>
+      <div class="readout"><span id="readout-text">Drag a square or a circle. Double-click to unpin.</span>
+        <span><span id="readout-score"></span> <button type="button" id="graph-reset">Reset layout</button></span></div>
+    </div>
+  </div>
+
+  <!-- ============ VIDEO ============ -->
+  <section id="video" style="padding-top:20px">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>See it in 45 seconds.</h2>
+        <p>A narrated walk through the graph, the risk scores and what stays on your machine. Captions are on screen, so it also works with the sound off.</p>
+      </div>
+      <div class="video-frame">
+        <video id="explainer" controls preload="metadata" playsinline poster="poster.jpg" aria-label="NetWatch explainer video, 45 seconds">
+          <source src="netwatch-explainer.mp4" type="video/mp4" />
+          Your browser can't play this video.
+        </video>
+        <div class="chapters" role="group" aria-label="Jump to a part of the video">
+          <button type="button" data-t="0"><span>0:00</span>The question</button>
+          <button type="button" data-t="6"><span>0:06</span>The problem</button>
+          <button type="button" data-t="12.4"><span>0:12</span>Meet NetWatch</button>
+          <button type="button" data-t="17.2"><span>0:17</span>The graph</button>
+          <button type="button" data-t="24.4"><span>0:24</span>Risk</button>
+          <button type="button" data-t="34.1"><span>0:34</span>Privacy</button>
+        </div>
+      </div>
+      <p class="mono vnote">The programs and servers in the video are examples.</p>
+    </div>
+  </section>
+
+  <!-- ============ COMPARE ============ -->
+  <section>
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Task Manager shows how much. NetWatch shows where.</h2>
+        <p>Windows tells you which program is busy. It doesn't tell you which server that program is talking to. NetWatch pairs the two on one line.</p>
+      </div>
+      <div class="compare">
+        <div class="cmp">
+          <h3>Task Manager <small>Network column</small></h3>
+          <div class="row"><span class="p">chrome.exe</span><span class="bar" style="--w:70%"></span><span class="q">?</span></div>
+          <div class="row"><span class="p">OneDrive.exe</span><span class="bar" style="--w:25%"></span><span class="q">?</span></div>
+          <div class="row"><span class="p">updater.exe</span><span class="bar" style="--w:40%"></span><span class="q">?</span></div>
+          <p class="mono cmp-note">Busy or quiet, but no destination.</p>
+        </div>
+        <div class="cmp dark">
+          <h3>NetWatch <small>Sample data</small></h3>
+          <div class="row"><span class="p">chrome.exe</span><span class="dest">google.com</span><span class="pill">0</span></div>
+          <div class="row"><span class="p">OneDrive.exe</span><span class="dest">onedrive.live.com</span><span class="pill">0</span></div>
+          <div class="row hl"><span class="p">updater.exe</span><span class="dest">198.51.100.23</span><span class="pill red">85</span></div>
+          <p class="mono cmp-note" style="color:var(--panel-mut)">Same programs, now with a destination and a score.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SCORING LEDGER ============ -->
+  <section id="score" style="padding-top:20px">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>How a connection earns its score.</h2>
+        <p>Each rule adds points, and one connection can stack several, up to 100. These are the rules in the code. Nothing is hidden.</p>
+      </div>
+      <div class="ledger" role="table" aria-label="Scoring rules">
+        <div class="lrow lhead hide" role="row"><span role="columnheader">Signal</span><span role="columnheader">What NetWatch checks</span><span role="columnheader" style="text-align:right">Points</span></div>
+        <div class="lrow" role="row"><h3>Disguised as Windows</h3><p>A name like svchost.exe, but the file isn't in the Windows system folder.</p><span class="pts">+45</span></div>
+        <div class="lrow" role="row"><h3>Known-bad address</h3><p>Optional. With your own free AbuseIPDB key, IPs reported with 25% confidence or more.</p><span class="pts">+40</span></div>
+        <div class="lrow" role="row"><h3>Doorway ports</h3><p>Ports used by backdoors, Tor, IRC, remote desktop, SMB or Telnet, going out to the internet.</p><span class="pts">+35</span></div>
+        <div class="lrow" role="row"><h3>Beaconing</h3><p>The same program reconnects to the same server at steady intervals, six times or more.</p><span class="pts">+35</span></div>
+        <div class="lrow" role="row"><h3>Wrong place to run</h3><p>The program's file sits in a Temp, Downloads or Public folder.</p><span class="pts">+30</span></div>
+        <div class="lrow" role="row"><h3>Scripting tool online</h3><p>PowerShell, cmd, mshta, certutil and similar tools holding an internet connection.</p><span class="pts">+25</span></div>
+        <div class="lrow" role="row"><h3>Spray of destinations</h3><p>One program talking to more than 40 different IP addresses.</p><span class="pts lo">+15</span></div>
+        <div class="lrow" role="row"><h3>Odd port</h3><p>Anything outside the common web, mail and DNS ports.</p><span class="pts lo">+10</span></div>
+        <div class="lrow" role="row"><h3>No name</h3><p>The IP has no domain in your DNS cache and no reverse-DNS name.</p><span class="pts lo">+4</span></div>
+      </div>
+      <div class="scale" aria-hidden="true"><div class="a">0–29 Normal</div><div class="b">30–59 Review</div><div class="c">60–100 High risk</div></div>
+      <div class="scale-note"><span class="mono">Graph colors follow these bands</span><span class="mono">Connections scoring 50+ are saved to alerts.jsonl</span></div>
+    </div>
+  </section>
+
+  <!-- ============ GET ============ -->
+  <section id="get" style="padding-top:30px">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Download NetWatch.</h2>
+        <p>Two ways to get it. Both are free, need no account, and run only on your own PC.</p>
+      </div>
+      <div class="dlgrid">
+
+        <article class="dlcard feat" id="dl-exe">
+          <span class="badge">Recommended for most people</span>
+          <h3>Windows app <span class="ext">NetWatch.exe</span></h3>
+          <p class="sub">Double-click and go. No Python and no install needed.</p>
+          {exe.url
+            ? <a class="btn primary" href={exe.url}>Download NetWatch.exe</a>
+            : <span class="btn primary off" role="note" aria-disabled="true">Windows app: coming soon</span>}
+          <p class="meta">v{APP_VERSION} · Windows 10 / 11{exe.size ? ' · ' + exe.size : ''}</p>
+          <ol class="how">
+            <li><b>Download</b> NetWatch.exe and keep it somewhere you can find it, such as your Downloads folder.</li>
+            <li><b>Right-click it and choose "Run as administrator".</b> That lets Windows show the file path of every program, which makes the scoring far better.</li>
+            <li>If Windows says <b>"Windows protected your PC"</b>, NetWatch is not code-signed yet. Only if the file came from this page and the checksum below matches, click <b>More info</b>, then <b>Run anyway</b>.</li>
+            <li>Your browser opens the dashboard at <span class="ic">127.0.0.1:8765</span>. Close the black window to stop NetWatch.</li>
+          </ol>
+          {exe.sha && <div class="hash"><span>SHA-256</span><code id="h-exe">{exe.sha}</code><button class="copy" type="button" data-copy="h-exe">Copy</button></div>}
+          <details class="verify"><summary>How do I check the download?</summary>
+            <p>Open PowerShell in the folder with the file and run this. The result must equal the SHA-256 above.</p>
+            <pre class="code" id="v-exe">Get-FileHash .\NetWatch.exe -Algorithm SHA256</pre>
+            <button class="copy" type="button" data-copy="v-exe">Copy</button>
+          </details>
+        </article>
+
+        <article class="dlcard" id="dl-src">
+          <span class="badge alt">For Python users and the curious</span>
+          <h3>Source code <span class="ext">.zip</span></h3>
+          <p class="sub">The whole tool is one readable Python file. Check every line before you run it.</p>
+          {zipFile
+            ? <a class="btn primary" href={zipHref}>Download source (.zip)</a>
+            : <span class="btn primary off" role="note" aria-disabled="true">Source zip not built yet</span>}
+          <p class="meta">v{APP_VERSION} · {zipInfo ? human(zipInfo.size) : ''} · netwatch.py, build.bat, requirements.txt, README</p>
+          <ol class="how">
+            <li><b>Unzip</b> the file. You need <a href="https://www.python.org/downloads/" rel="noopener">Python 3</a>; tick "Add python.exe to PATH" when you install it.</li>
+            <li><b>Open PowerShell as Administrator</b> in the unzipped folder and install the one dependency:
+              <pre class="code" id="c1">pip install -r requirements.txt</pre><button class="copy" type="button" data-copy="c1">Copy</button></li>
+            <li><b>Start it:</b>
+              <pre class="code" id="c2">python netwatch.py</pre><button class="copy" type="button" data-copy="c2">Copy</button>
+              Your browser opens the dashboard at <span class="ic">127.0.0.1:8765</span>.</li>
+            <li><b>Want your own .exe?</b> Run <span class="ic">build.bat</span> in the same folder. It creates <span class="ic">dist\NetWatch.exe</span>.</li>
+          </ol>
+          {zipInfo && <div class="hash"><span>SHA-256</span><code id="h-zip">{zipInfo.sha}</code><button class="copy" type="button" data-copy="h-zip">Copy</button></div>}
+          <details class="verify"><summary>How do I check the download?</summary>
+            <p>Run this in PowerShell and compare with the SHA-256 above.</p>
+            <pre class="code" id="v-zip">{zipVerify}</pre>
+            <button class="copy" type="button" data-copy="v-zip">Copy</button>
+          </details>
+        </article>
+      </div>
+      <p class="choose"><b>Which one?</b> Pick the <b>.exe</b> if you just want to use it. Pick the <b>source zip</b> if you have Python, want to read or change the code, or your antivirus dislikes the .exe. You can also <a href="netwatch.py">read netwatch.py in your browser</a> before downloading anything.</p>
+    </div>
+  </section>
+
+  <!-- ============ PRIVACY ============ -->
+  <section id="privacy" class="band">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Your connections stay on your PC.</h2>
+        <p>NetWatch reads connection tables and keeps the results on your machine. Here is exactly what that means.</p>
+      </div>
+      <div class="facts-grid">
+        <div class="fact"><span class="tick" aria-hidden="true"></span><div><h3>Local-only dashboard</h3><p>The page is served on 127.0.0.1 and refuses requests addressed to any other host name.</p></div></div>
+        <div class="fact"><span class="tick" aria-hidden="true"></span><div><h3>Connection info, not content</h3><p>It reads which program talks to which address and port. It never reads what is inside the traffic.</p></div></div>
+        <div class="fact"><span class="tick" aria-hidden="true"></span><div><h3>Saved where you can see it</h3><p>High-risk events go to alerts.jsonl next to the program. Delete that file whenever you like.</p></div></div>
+        <div class="fact"><span class="tick" aria-hidden="true"></span><div><h3>Code you can read</h3><p>The whole tool is one Python file. Open it and check every line before you run it.</p></div></div>
+        <div class="fact"><span class="tick" aria-hidden="true"></span><div><h3>One optional lookup</h3><p>If you add an AbuseIPDB key, NetWatch sends the IPs it checks to that service. Without a key, it sends nothing.</p></div></div>
+        <div class="fact"><span class="tick" aria-hidden="true"></span><div><h3>No account, no telemetry</h3><p>Nothing to sign up for, and nothing in the tool reports back to anyone.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ LIMITS ============ -->
+  <section>
+    <div class="wrap two">
+      <div>
+        <h2 style="font-size:clamp(2.1rem,4.6vw,3.7rem);font-weight:800">What it can't do.</h2>
+        <p style="margin-top:18px;color:var(--muted);font-size:1.1rem;max-width:30em">A monitor you can trust tells you where its view ends.</p>
+      </div>
+      <ul class="limits">
+        <li><span><b>It isn't antivirus.</b> Scores are rules of thumb. A red row is a reason to look closer, not a verdict.</span></li>
+        <li><span><b>It samples once a second.</b> A connection that opens and closes in under a second can slip by.</span></li>
+        <li><span><b>It can't see inside traffic.</b> You learn where a program connected, not what it sent.</span></li>
+        <li><span><b>It doesn't check signatures yet.</b> Some normal programs will show amber.</span></li>
+        <li><span><b>Antivirus may react to the .exe.</b> Programs built with PyInstaller that read network connections are often flagged by SmartScreen or antivirus. If that happens, use the source zip, which is plain Python you can read.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ FAQ ============ -->
+  <section id="faq" style="padding-top:0">
+    <div class="wrap two">
+      <div><h2 style="font-size:clamp(2.1rem,4.6vw,3.7rem);font-weight:800">Questions.</h2></div>
+      <div>
+        <details><summary>Should I download the .exe or the source zip?</summary><p>The .exe is easiest: no Python needed. The source zip is for people who want to read the code first, run it with their own Python, or build their own .exe with build.bat. They are the same program.</p></details>
+        <details><summary>Windows says "Windows protected your PC". Is that normal?</summary><p>It is common for new programs that are not code-signed, and NetWatch is not signed yet. Check that the SHA-256 of your download matches the one on this page. If it does, choose More info, then Run anyway. If you would rather not, run the source zip instead.</p></details>
+        <details><summary>Does it need administrator rights?</summary><p>It runs without them, but Windows then hides the file path of many programs, so the scoring is weaker. Run it as Administrator for full results.</p></details>
+        <details><summary>Does it block anything?</summary><p>No. NetWatch only watches and reports. To block a program, use Windows Firewall.</p></details>
+        <details><summary>Which systems does it run on?</summary><p>It is built for Windows. The Python script also runs on Linux, but the Windows-specific checks, such as domain names from the DNS cache, are skipped there.</p></details>
+        <details><summary>What does a red node mean?</summary><p>A score of 60 or more: several warning signs on one connection. Click the node for the reasons, then check the program and the address before you decide anything.</p></details>
+        <details><summary>How do I stop it?</summary><p>Close the console window, or press Ctrl+C inside it.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ MEET THE CREATOR + CONTACT ============ -->
+  <section id="creator" style="padding-top:0">
+    <div class="wrap two">
+      <div><h2 style="font-size:clamp(2.1rem,4.6vw,3.7rem);font-weight:800">Meet the creator.</h2></div>
+      <div class="creator-card">
+        <div class="avatar" aria-hidden="true">{CREATOR.initials}</div>
+        <div>
+          <h3>{CREATOR.name}</h3>
+          <p class="role">{CREATOR.title}</p>
+          <p class="loc">{CREATOR.location}</p>
+          <p>{CREATOR.bio}</p>
+          <p class="motto">{CREATOR.motto}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="contact" class="band">
+    <div class="wrap two">
+      <div>
+        <h2 style="font-size:clamp(2.1rem,4.6vw,3.7rem);font-weight:800">Let's connect.</h2>
+        <p style="margin-top:14px;max-width:26em">Have feedback, a feature request, a business enquiry or an idea for collaboration?</p>
+        <p class="secure-note"><span aria-hidden="true">&#128274;</span> Secure, private communication. Your message is delivered privately to the creator. No email address or phone number is shown on this page.</p>
+      </div>
+      <form id="contact-form" class="cform" novalidate data-endpoint={CONTACT_ENDPOINT} data-provider={CONTACT.provider} data-key={CONTACT.key} data-sitekey={TURNSTILE_SITEKEY}>
+        <h3>Contact the creator</h3>
+        {!CONTACT_ENDPOINT && <p class="preview-flag" role="note">Interactive design preview: no messages are transmitted yet.</p>}
+        <label>Your name<input name="name" type="text" required maxlength="80" autocomplete="name" /></label>
+        <label>Your email address<input name="email" type="email" required maxlength="120" autocomplete="email" /></label>
+        <label>Purpose of contact
+          <select name="purpose" required>
+            <option value="">Choose one</option>
+            <option>General enquiry</option><option>Product feedback</option><option>Feature request</option>
+            <option>Report an issue</option><option>Business opportunity</option><option>Collaboration</option><option>Technical support</option>
+          </select>
+        </label>
+        <label>Your message<textarea name="message" rows="5" required minlength="10" maxlength="3000"></textarea></label>
+        <div class="hp" aria-hidden="true"><label>Leave this empty<input name="website" type="text" tabindex="-1" autocomplete="off" /></label></div>
+        {TURNSTILE_SITEKEY && <div class="cf-turnstile" data-sitekey={TURNSTILE_SITEKEY}></div>}
+        <button class="btn primary" type="submit">Send message</button>
+        <p class="fine">Your information will be used only to respond to your enquiry.</p>
+        <p id="cform-status" class="status" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- ============ FINAL CTA ============ -->
+  <div class="wrap final">
+    <h2>Look at what your PC is doing right now.</h2>
+    <div class="cta">
+      <a class="btn primary" href="#get">Get NetWatch</a>
+      <a class="btn ghost" href="#video">Watch the explainer</a>
+    </div>
+  </div>
+</main>
+
+<a id="nw-ticket-badge" href="admin/" hidden data-api={ADMIN_API} rel="nofollow"></a>
+
+<footer>
+  <div class="wrap">
+    <span class="brand" style="font-size:1.05rem"><span class="mark" aria-hidden="true"><i class="sq"></i><i class="ln"></i><i class="ci"></i></span>NetWatch · A local connection monitor for Windows</span>
+    <small style="margin-bottom:10px">Concept, design &amp; development by {CREATOR.name}. &copy; {CREATOR.year} {CREATOR.name}. All rights reserved.</small>
+    <small>Programs, domains and scores on this page are sample data. Addresses such as 198.51.100.23 and 203.0.113.7 are reserved for documentation and don't belong to anyone.</small>
+  </div>
+</footer>
+
+{TURNSTILE_SITEKEY && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
+<script is:inline>
+/* ---------- owner-only "new ticket" badge: shows ONLY in a browser where you signed in on /admin/ ---------- */
+(function(){
+  var el=document.getElementById('nw-ticket-badge'); if(!el) return;
+  var api=el.getAttribute('data-api'), tok=''; try{tok=localStorage.getItem('nw_admin_token')||''}catch(e){}
+  if(!api||!tok) return;                                   // visitors: no request, no badge
+  function check(){
+    if(document.hidden) return;
+    fetch(api+'/admin/count',{headers:{Authorization:'Bearer '+tok}}).then(function(r){
+      if(r.status===401){try{localStorage.removeItem('nw_admin_token')}catch(e){} el.hidden=true; return null}
+      return r.ok?r.json():null}).then(function(j){
+      if(!j) return; var n=j.new|0;
+      if(n>0){el.textContent=n+' new support ticket'+(n>1?'s':'');el.hidden=false}else{el.hidden=true}
+      document.title=(n>0?'('+n+') ':'')+'NetWatch'}).catch(function(){});
+  }
+  check(); setInterval(check,60000); document.addEventListener('visibilitychange',check);
+})();
+/* ---------- contact form: validate, bot-trap, post as JSON to the private endpoint ---------- */
+(function(){
+  var f=document.getElementById('contact-form'); if(!f) return;
+  var st=document.getElementById('cform-status'), t0=Date.now(), btn=f.querySelector('button[type=submit]');
+  function say(msg,ok){st.textContent=msg;st.className='status '+(ok?'ok':'err')}
+  f.addEventListener('submit',function(e){
+    e.preventDefault();
+    var d={name:f.name.value.trim(),email:f.email.value.trim(),purpose:f.purpose.value,message:f.message.value.trim(),website:f.website.value,elapsed:Date.now()-t0};
+    if(!d.name) return say('Please enter your name.');
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email)) return say('Please enter a valid email address.');
+    if(!d.purpose) return say('Please choose a purpose of contact.');
+    if(d.message.length<10) return say('Please write a little more (at least 10 characters).');
+    var ep=f.getAttribute('data-endpoint'), prov=f.getAttribute('data-provider');
+    if(!ep){return say('Preview only: this form is not connected yet, so nothing was sent.',true)}
+    if(d.website){return say('Thank you. Your message was delivered privately to the creator.',true)}   // bot trap: pretend success, send nothing
+    var tok=f.querySelector('[name=cf-turnstile-response]'); if(tok) d.turnstile=tok.value;
+    var payload=d;
+    if(prov==='web3forms') payload={access_key:f.getAttribute('data-key'),subject:'[NetWatch] '+d.purpose+' from '+d.name,from_name:d.name,name:d.name,email:d.email,purpose:d.purpose,message:d.message,botcheck:false};
+    else if(prov==='formspree') payload={name:d.name,email:d.email,purpose:d.purpose,message:d.message,_gotcha:''};
+    btn.disabled=true; say('Sending...',true);
+    fetch(ep,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload)})
+      .then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok||j.success===false)throw new Error(j.error||j.message||'Could not send. Please try again.');return j})})
+      .then(function(){f.reset();t0=Date.now();say('Thank you. Your message was delivered privately to the creator.',true)})
+      .catch(function(err){say(err.message||'Could not send. Please try again later.')})
+      .then(function(){btn.disabled=false});
+  });
+})();
+/* ---------- hero graph: drag nodes, children follow their program ---------- */
+(function () {
+  var cv = document.getElementById('hero-graph'); if (!cv || !cv.getContext) return;
+  var ctx = cv.getContext('2d'), W = 0, H = 0, dpr = 1;
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var DESK = [
+    {l:'chrome.exe', x:.25, y:.40, kids:[['google.com',.10,.15],['youtube.com',.09,.68],['cloudflare.com',.27,.86]]},
+    {l:'Discord.exe', x:.62, y:.20, kids:[['discord.com',.50,.06],['discordapp.net',.84,.12]]},
+    {l:'Spotify.exe', x:.80, y:.62, kids:[['spotify.com',.82,.87],['scdn.co',.60,.85]]},
+    {l:'updater.exe', x:.50, y:.56, score:85, why:'Runs from Downloads · port 4444 · reconnects every 10s', kids:[['198.51.100.23',.47,.78]]}
+  ];
+  var PHONE = [
+    {l:'chrome.exe', x:.30, y:.30, kids:[['google.com',.10,.12],['youtube.com',.08,.47],['cloudflare.com',.14,.64]]},
+    {l:'Discord.exe', x:.62, y:.22, kids:[['discord.com',.34,.08],['discordapp.net',.88,.10]]},
+    {l:'Spotify.exe', x:.76, y:.46, kids:[['spotify.com',.88,.60],['scdn.co',.60,.70]]},
+    {l:'updater.exe', x:.32, y:.78, score:85, why:'Runs from Downloads · port 4444 · reconnects every 10s', kids:[['198.51.100.23',.30,.92]]}
+  ];
+  var nodes = [], edges = [], drag = null, hover = null, sel = null, t0 = performance.now(), mode = '';
+  function build(m) {
+    mode = m; nodes = []; edges = []; drag = hover = sel = null;
+    (m === 'phone' ? PHONE : DESK).forEach(function (p) {
+      var pn = {t:'p', label:p.l, fx:p.x, fy:p.y, score:p.score || 0, why:p.why || 'Looks normal.', vx:0, vy:0, x:0, y:0};
+      nodes.push(pn);
+      p.kids.forEach(function (k) {
+        var kn = {t:'s', label:k[0], fx:k[1], fy:k[2], ox:k[1]-p.x, oy:k[2]-p.y, parent:pn, score:pn.score, why:pn.why, vx:0, vy:0, x:0, y:0};
+        nodes.push(kn); edges.push([pn, kn]);
+      });
+    });
+  }
+  function col(n, panelDark) { return n.score >= 60 ? '#f85149' : n.score >= 30 ? '#d29922' : (n.t === 'p' ? '#58a6ff' : '#b392f0'); }
+  function home(n) { return n.parent ? {x: n.parent.x + n.ox * W, y: n.parent.y + n.oy * H} : {x: n.fx * W, y: n.fy * H}; }
+  function layout(reset) {
+    var ow = W; W = cv.clientWidth; H = cv.clientHeight; dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var want = W < 560 ? 'phone' : 'desk'; if (want !== mode) { build(want); reset = true; if (rt) readout(null); }
+    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    nodes.forEach(function (n) {
+      if (reset || !n.init) { n.x = n.fx * W; n.y = n.fy * H; n.pinned = false; n.init = true; }
+      else if (ow) { n.x = n.x / ow * W; }
+    });
+    nodes.forEach(function (n) { if (n.parent && (reset || !n.pinned)) { var h = home(n); n.x = h.x; n.y = h.y; } });
+  }
+  function step() {
+    nodes.forEach(function (n) {
+      if (n === drag || n.pinned) { n.vx = n.vy = 0; return; }
+      var h = home(n), k = n.parent ? .09 : .025;
+      n.vx = (n.vx + (h.x - n.x) * k) * .82; n.vy = (n.vy + (h.y - n.y) * k) * .82;
+      n.x += n.vx; n.y += n.vy;
+    });
+  }
+  function label(n, i) {
+    var prog = n.t === 'p';
+    ctx.font = prog ? '700 14px "Bricolage Grotesque","Segoe UI",sans-serif' : '500 12px "IBM Plex Mono",ui-monospace,monospace';
+    var w = ctx.measureText(n.label).width, off = prog ? 18 : 13, left = n.x + off + w > W - 6;
+    ctx.fillStyle = prog ? '#e6edf3' : (n.score >= 60 ? '#ff8a84' : '#c3b4f3');
+    ctx.textAlign = left ? 'right' : 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(n.label, left ? n.x - off : n.x + off, n.y + 1);
+  }
+  function draw(now) {
+    ctx.clearRect(0, 0, W, H);
+    edges.forEach(function (e, i) {
+      var a = e[0], b = e[1], hot = b.score >= 60;
+      ctx.strokeStyle = hot ? '#f85149' : '#33414f'; ctx.lineWidth = hot ? 2.5 : 1.8;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      if (!reduce) {
+        var p = ((now - t0) * (hot ? .0005 : .00032) + i * .173) % 1;
+        ctx.fillStyle = hot ? '#fff' : '#b392f0'; ctx.beginPath();
+        ctx.arc(a.x + (b.x - a.x) * p, a.y + (b.y - a.y) * p, 3, 0, 7); ctx.fill();
+      }
+    });
+    nodes.forEach(function (n) {
+      var c = col(n), r = n.t === 'p' ? 9 : 6.5;
+      if (n.score >= 60 && n.t === 's') { ctx.fillStyle = 'rgba(248,81,73,.22)'; ctx.beginPath(); ctx.arc(n.x, n.y, 15 + (reduce ? 0 : Math.sin((now - t0) / 350) * 3), 0, 7); ctx.fill(); }
+      ctx.fillStyle = c;
+      if (n.t === 'p') { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(n.x - r, n.y - r, 2 * r, 2 * r, 3) : ctx.rect(n.x - r, n.y - r, 2 * r, 2 * r); ctx.fill(); }
+      else { ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, 7); ctx.fill(); }
+      if (n.pinned) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(n.x, n.y, 2.2, 0, 7); ctx.fill(); }
+      if (n === hover || n === sel) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(n.x - r - 4, n.y - r - 4, 2 * r + 8, 2 * r + 8); }
+      label(n);
+    });
+  }
+  function loop(now) { if (!document.hidden) { step(); draw(now); } requestAnimationFrame(loop); }
+  function pt(e) { var r = cv.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; }
+  function pick(p) { var best = null, bd = 20; nodes.forEach(function (n) { var d = Math.hypot(n.x - p.x, n.y - p.y); if (d < bd) { bd = d; best = n; } }); return best; }
+  var rt = document.getElementById('readout-text'), rs = document.getElementById('readout-score');
+  var idle = rt.textContent;
+  function readout(n) {
+    if (!n) { rt.textContent = idle; rs.textContent = ''; rs.className = ''; return; }
+    rt.textContent = n.label + ' · ' + (n.t === 'p' ? 'program' : 'server') + ' · ' + n.why;
+    rs.textContent = 'score ' + n.score; rs.className = 'score';
+    rs.style.background = n.score >= 60 ? '#f85149' : n.score >= 30 ? '#d29922' : '#3fb950';
+  }
+  cv.addEventListener('pointerdown', function (e) {
+    var n = pick(pt(e)); if (!n) return; drag = n; sel = n; n.pinned = true; readout(n);
+    cv.setPointerCapture(e.pointerId); cv.classList.add('grabbing');
+  });
+  cv.addEventListener('pointermove', function (e) {
+    var p = pt(e);
+    if (drag) { drag.x = Math.max(12, Math.min(W - 12, p.x)); drag.y = Math.max(12, Math.min(H - 12, p.y)); return; }
+    hover = pick(p); cv.style.cursor = hover ? 'grab' : 'default'; if (hover) readout(hover); else readout(sel);
+  });
+  function up() { drag = null; cv.classList.remove('grabbing'); }
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('pointerleave', function () { hover = null; readout(sel); });
+  cv.addEventListener('dblclick', function (e) { var n = pick(pt(e)); if (n) n.pinned = false; });
+  document.getElementById('graph-reset').addEventListener('click', function () { sel = null; layout(true); readout(null); });
+  build(cv.clientWidth < 560 ? 'phone' : 'desk');
+  layout(true);
+  if (window.ResizeObserver) new ResizeObserver(function () { layout(false); }).observe(cv); else window.addEventListener('resize', function () { layout(false); });
+  requestAnimationFrame(loop);
+})();
+
+/* ---------- video chapters ---------- */
+(function () {
+  var v = document.getElementById('explainer'); if (!v) return;
+  var btns = [].slice.call(document.querySelectorAll('.chapters button'));
+  btns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      v.currentTime = parseFloat(b.getAttribute('data-t'));
+      try { var p = v.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    });
+  });
+  v.addEventListener('timeupdate', function () {
+    var cur = 0; btns.forEach(function (b, i) { if (v.currentTime >= parseFloat(b.getAttribute('data-t')) - .05) cur = i; });
+    btns.forEach(function (b, i) { b.setAttribute('aria-current', i === cur && v.currentTime > 0 ? 'true' : 'false'); });
+  });
+})();
+
+/* ---------- copy buttons ---------- */
+[].slice.call(document.querySelectorAll('.copy')).forEach(function (b) {
+  b.addEventListener('click', function () {
+    var el = document.getElementById(b.getAttribute('data-copy')), txt = el.textContent;
+    try {
+      navigator.clipboard.writeText(txt).then(function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1600); },
+        function () { b.textContent = 'Select the text and copy'; });
+    } catch (e) { b.textContent = 'Select the text and copy'; }
+  });
+});
+</script>
+</body>
+</html>
